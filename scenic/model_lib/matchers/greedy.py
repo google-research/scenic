@@ -34,17 +34,32 @@ def greedy_matcher(cost):
   if transposed:
     cost = jnp.transpose(cost)
 
-  # Max cost is used for masking:
+  # Track row and column availability explicitly. Masking selected rows
+  # and columns with max_cost + 1 does not work across the cost range: for
+  # large finite float costs max_cost + 1 rounds back to max_cost, and for
+  # maximal integer costs it overflows, so the same row and column could
+  # be selected again.
   max_cost = jnp.max(cost)
 
-  def select(cost, _):
-    min_index_flat = jnp.argmin(cost)
+  def select(available, _):
+    rows_available, cols_available = available
+    pairs_available = rows_available[:, None] & cols_available[None, :]
+    # The minimum over available pairs. Unavailable pairs are replaced by
+    # max_cost only for this reduction; the selection below then picks the
+    # first available pair attaining the minimum, in row-major order, so
+    # no representable sentinel larger than every cost is needed.
+    min_cost = jnp.min(jnp.where(pairs_available, cost, max_cost))
+    candidates = pairs_available & (cost == min_cost)
+    min_index_flat = jnp.argmax(candidates)
     min_row, min_col = jnp.unravel_index(min_index_flat, cost.shape)
-    cost = cost.at[min_row, :].set(max_cost + 1)
-    cost = cost.at[:, min_col].set(max_cost + 1)
-    return cost, jnp.array([min_row, min_col])
+    rows_available = rows_available.at[min_row].set(False)
+    cols_available = cols_available.at[min_col].set(False)
+    return (rows_available, cols_available), jnp.array([min_row, min_col])
 
-  _, indices = jax.lax.scan(f=select, init=cost, xs=None, length=cost.shape[0])
+  init_available = (jnp.ones(cost.shape[0], dtype=bool),
+                    jnp.ones(cost.shape[1], dtype=bool))
+  _, indices = jax.lax.scan(
+      f=select, init=init_available, xs=None, length=cost.shape[0])
 
   if transposed:
     indices = jnp.flip(indices, axis=1)

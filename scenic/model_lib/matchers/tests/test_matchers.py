@@ -418,6 +418,52 @@ class MatchingTest(parameterized.TestCase):
         self.assertTrue(jnp.array_equal(tgt, expected_indices_per_row))
 
 
+class GreedyMatcherTest(parameterized.TestCase):
+  """Test greedy_matcher across the cost range."""
+
+  @parameterized.named_parameters(
+      ('float32_large', jnp.float32, 1e8),
+      ('float16_large', jnp.float16, 4000),
+      ('bfloat16_large', jnp.bfloat16, 1024),
+      ('int32_max', jnp.int32, np.iinfo(np.int32).max),
+      ('uint32_max', jnp.uint32, np.iinfo(np.uint32).max),
+  )
+  def test_greedy_matcher_extreme_costs_stay_one_to_one(self, dtype, value):
+    """Equal extreme costs still give distinct rows and columns."""
+    cost = jnp.full((1, 3, 3), value, dtype=dtype)
+    indices = matchers.greedy_matcher(cost)
+    # All costs tie, so the row-major tie break picks the diagonal.
+    np.testing.assert_array_equal(indices, [[[0, 1, 2], [0, 1, 2]]])
+    # JIT execution agrees with eager execution.
+    jitted = jax.jit(matchers.greedy_matcher)(cost)
+    np.testing.assert_array_equal(jitted, indices)
+
+  @parameterized.named_parameters(
+      ('square', 3, 3), ('tall', 5, 3), ('wide', 3, 5))
+  def test_greedy_matcher_matches_sequential_reference(self, n, m):
+    """Greedy order matches a sequential unused-pair reference."""
+    rng = np.random.default_rng(0)
+    cost = rng.integers(0, 5, size=(2, n, m)).astype(np.float32)
+    indices = np.asarray(matchers.greedy_matcher(jnp.asarray(cost)))
+    for batch in range(cost.shape[0]):
+      # greedy_matcher transposes tall matrices first, so the reference
+      # runs on the transposed matrix in that case and flips pairs back.
+      matrix = cost[batch].T if n > m else cost[batch]
+      rows, cols = matrix.shape
+      used_rows, used_cols, expected = set(), set(), []
+      for _ in range(min(n, m)):
+        best = min(
+            (matrix[i, j], i, j)
+            for i in range(rows) if i not in used_rows
+            for j in range(cols) if j not in used_cols)
+        _, i, j = best
+        used_rows.add(i)
+        used_cols.add(j)
+        expected.append((j, i) if n > m else (i, j))
+      np.testing.assert_array_equal(
+          indices[batch], np.asarray(expected).T)
+
+
 if __name__ == '__main__':
   jax.config.update('jax_threefry_partitionable', False)
   absltest.main()
