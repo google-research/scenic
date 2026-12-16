@@ -206,6 +206,41 @@ class LossTest(parameterized.TestCase):
                                                  [0.5, 1.0],
                                                  [1.0, 0.0]]], decimal=3)
 
+  @parameterized.named_parameters(
+      ('float16', jnp.float16), ('bfloat16', jnp.bfloat16))
+  def test_dice_loss_low_precision_large_mask(self, dtype):
+    """Low-precision Dice sums must not overflow on large masks."""
+    logits = jnp.zeros((1, 1, 256, 256), dtype=dtype)
+    targets = jnp.ones_like(logits)
+    # Sigmoid(0) is 0.5, so with N positive pixels and eps=1 the loss is
+    # 1 - (N + 1) / (1.5 * N + 1).
+    n = 256 * 256
+    expected = 1.0 - (n + 1) / (1.5 * n + 1)
+    loss = model_utils.dice_loss(logits, targets)
+    self.assertEqual(loss.dtype, jnp.float32)
+    np.testing.assert_allclose(loss, [[expected]], rtol=1e-6)
+
+    loss_all_pairs = model_utils.dice_loss(logits, targets, all_pairs=True)
+    np.testing.assert_allclose(
+        loss_all_pairs, [[[expected]]], rtol=1e-6)
+
+  def test_dice_loss_mixed_precision_gradient(self):
+    """Mixed low/high precision inputs give finite losses and gradients."""
+    logits = jnp.zeros((1, 1, 256, 256), dtype=jnp.float16)
+    targets = jnp.ones((1, 1, 256, 256), dtype=jnp.float32)
+    loss_fn = lambda x: jnp.sum(model_utils.dice_loss(x, targets))
+    loss, grad = jax.value_and_grad(loss_fn)(logits)
+    self.assertTrue(jnp.isfinite(loss))
+    self.assertTrue(jnp.all(jnp.isfinite(grad)))
+
+  def test_dice_loss_float64_retained(self):
+    """Float64 inputs are not downcast to float32."""
+    with jax.enable_x64():
+      logits = jnp.zeros((1, 1, 8, 8), dtype=jnp.float64)
+      targets = jnp.ones_like(logits)
+      loss = model_utils.dice_loss(logits, targets)
+      self.assertEqual(loss.dtype, jnp.float64)
+
   def test_weighted_square_error(self):
     """Tests implementation of squared error."""
 

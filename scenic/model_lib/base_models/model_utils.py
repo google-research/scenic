@@ -990,6 +990,16 @@ def dice_loss(inputs: jnp.ndarray,
   _, n, h, w = inputs.shape
   b, m, _, _ = targets.shape
 
+  # Promote low-precision inputs and targets before the sigmoid and the
+  # spatial reductions. In float16 the sums over an ordinary segmentation
+  # mask overflow to inf (and then NaN), and in bfloat16 they lose
+  # accuracy. Float32 and float64 inputs keep their dtype.
+  compute_dtype = jnp.promote_types(inputs.dtype, targets.dtype)
+  if compute_dtype in (jnp.float16, jnp.bfloat16):
+    compute_dtype = jnp.float32
+  inputs = inputs.astype(compute_dtype)
+  targets = targets.astype(compute_dtype)
+
   # Downsample targets to match prediction:
   # TODO(mjlm): Check if it would be better to upsample predictions.
   # For now, we downsample targets to save memory.
