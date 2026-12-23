@@ -13,7 +13,7 @@ To download kaleidoshapes, install the [gcloudCLI](https://cloud.google.com/sdk/
 mkdir scenic/boundary_attention/kaleidoshapes_dataset
 
 # Copy dataset to directory
-gsutil cp -r gs://scenic-bucket/boundary_attention/kaleidoshapes/ scenic/boundary_attention/kaleidoshapes_dataset
+gcloud storage cp --recursive gs://scenic-bucket/boundary_attention/kaleidoshapes/ scenic/boundary_attention/kaleidoshapes_dataset
 ```
 
 ### Quick Start
@@ -36,7 +36,8 @@ kaleidoshapes_dir = '' # Add path to kaleidoshapes here
 kaleidoshapes_dataset = tfds.load('kaleidoshapes', data_dir=kaleidoshapes_dir, download=False)
 ```
 
-Note that this loads the original, noiseless images. To crop the images to `125x125` and add noise use:
+Note that this loads the original, noiseless images. To crop the images to
+`125x125` and add noise use:
 
 ```python
 import ml_collections
@@ -64,7 +65,8 @@ example_batch = next(kaleidoshapes_dataset.train_iter)
 
 ### Dataset Generation
 
-To generate an entire dataset, modify the parameters defined at the top of `kaleidoshapes.py` and then run:
+To generate an entire dataset, modify the parameters defined at the top of
+`kaleidoshapes.py` and then run:
 
 ```bash
 tfds build scenic/projects/boundary_attention/kaleidoshapes/kaleidoshapes.py \

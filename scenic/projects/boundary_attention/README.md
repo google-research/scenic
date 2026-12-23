@@ -10,7 +10,8 @@ that we call boundary attention. Our model provides accurate results
 even when the boundary signal is very weak or is swamped by noise.
 
 > [**Boundary Attention**](https://arxiv.org/abs/2401.00935),
-> Mia Gaia Polansky, Charles Herrmann, Junhwa Hur, Deqing Sun, Dor Verbin, Todd Zickler
+> Mia Gaia Polansky, Charles Herrmann, Junhwa Hur, Deqing Sun, Dor Verbin,
+> Todd Zickler
 
 ### Quick Start
 
@@ -47,7 +48,8 @@ mkdir scenic/projects/boundary_attention/pretrained_weights
 cp ~/Downloads/checkpoint  scenic/projects/boundary_attention/pretrained_weights
 ```
 
-Then, you can use the following script to test Boundary Attention on new images, replacing `IMAGE_PATH` with a path to any local image.
+Then, you can use the following script to test Boundary Attention on new
+images, replacing `IMAGE_PATH` with a path to any local image.
 
 ```shell
 PRETRAINED_PATH='scenic/projects/boundary_attention/pretrained_weights/'
@@ -63,7 +65,9 @@ python scenic/projects/boundary_attention/helpers/test_new_images.py \
   --save_raw_output=False
 ```
 
-The height and width options resize the input image. The option "save_raw_output" toggles whether the entire output from the network is saved to a pickle file.
+The height and width options resize the input image. The option
+"save_raw_output" toggles whether the entire output from the network is saved
+to a pickle file.
 
 Alternatively, you can modify this script for Jupyter or Colab.
 
@@ -110,7 +114,7 @@ To download kaleidoshapes, install the [gcloudCLI](https://cloud.google.com/sdk/
 mkdir scenic/boundary_attention/kaleidoshapes_dataset
 
 # Copy dataset to directory
-gsutil cp -r gs://scenic-bucket/boundary_attention/kaleidoshapes/ scenic/boundary_attention/kaleidoshapes_dataset
+gcloud storage cp --recursive gs://scenic-bucket/boundary_attention/kaleidoshapes/ scenic/boundary_attention/kaleidoshapes_dataset
 ```
 
 To generate your own kaleidoshapes dataset or for additional detail on how to use kaleidoshapes see [here](kaleidoshapes/README.md).
@@ -120,7 +124,10 @@ To generate your own kaleidoshapes dataset or for additional detail on how to us
 A few important model files in this projects are:
 
 - [`boundary_attention_model_base.py`](models/model_lib/boundary_attention_model_base.py) is our base model, which is called by wrapper [`boundary_attention.py`](models/boundary_attention.py)
-- [`junction_functions.py`](helpers/junction_functions.py) defines a class to manipulate the model's output junctions and calls [`render_junctions.py`](helpers/render_junctions.py) to render junction patches
+- [`junction_functions.py`](helpers/junction_functions.py) defines a class to
+  manipulate the model's output junctions and calls
+  [`render_junctions.py`](helpers/render_junctions.py) to render junction
+  patches
 - [`params2maps.py`](helpers/params2maps.py) is a wrapper for [`junction_functions.py`](helpers/junction_functions.py)
 
 ### Training
@@ -128,7 +135,8 @@ A few important model files in this projects are:
 Below is an example command-line script to train Boundary Attention on [Kaleidoshapes](#kaleidoshapes-dataset) with this [base config](configs/boundary_attention_model_config.py).
 
 There are two ways to specify dataset and checkpoint locations.
-The first is to modify the [base config](configs/base_config.py) so that the parameters defined at the top point to the correct locations.
+The first is to modify the [base config](configs/base_config.py) so that the
+parameters defined at the top point to the correct locations.
 
 Here, `_CHECKPOINT_PATH` refers to checkpoints saved during training.
 Use `_MODEL_WEIGHTS_PATH` if using the pretrained weights provided.
@@ -150,7 +158,8 @@ python -m scenic.projects.boundary_attention.main \
   --workdir=${WORKDIR}
 ```
 
-Alternatively, specify these settings at train time (this will override changes to `base_config`):
+Alternatively, specify these settings at train time (this will override changes
+to `base_config`):
 
 ```shell
 WORKDIR='scenic/projects/boundary_attention/workdir/'
@@ -170,7 +179,8 @@ python -m scenic.projects.boundary_attention.main \
 
 ### Evaluation
 
-Below is an example command-line script to evaluate Boundary Attention on Kaleidoshapes.
+Below is an example command-line script to evaluate Boundary Attention on
+Kaleidoshapes.
 
 ```shell
 WORKDIR='scenic/projects/boundary_attention/workdir/'
@@ -187,7 +197,6 @@ python -m scenic.projects.boundary_attention.eval_main \
   --checkpoint_step=${CHECKPOINT_STEP} \
   --weights_path=${MODEL_WEIGHTS_PATH}
 ```
-
 
 ### Citation
 ```
